@@ -1,3 +1,6 @@
 from django.shortcuts import render
+from .models import Crop
 
-# Create your views here.
+def crop_list(request):
+    crops = Crop.objects.all()
+    return render(request, 'farm/crop_list.html', {'crops': crops})

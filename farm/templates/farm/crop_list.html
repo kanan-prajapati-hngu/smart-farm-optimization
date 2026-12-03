@@ -1,0 +1,25 @@
+<html>
+<head>
+    <title>Available Crops</title>
+</head>
+<body>
+
+    <h1>Available Crops</h1>
+
+    {% for crop in crops %}
+        <div>
+            <h2>{{ crop.name }}</h2>
+            <p>Season: {{ crop.season }}</p>
+            <p>Soil Type: {{ crop.soil_type }}</p>
+            <p>Cultivation Cost: {{ crop.cultivation_cost_per_acre }}</p>
+            <p>Expected Yield: {{ crop.expected_yield_per_acre }}</p>
+            <p>Expected Price: {{ crop.expected_price_per_quintal }}</p>
+            <p>Water Requirement: {{ crop.water_requirement_per_acre }}</p>
+        </div>
+        <hr>
+    {% empty %}
+        <p>No crops available yet.</p>
+    {% endfor %}
+
+</body>
+</html>
