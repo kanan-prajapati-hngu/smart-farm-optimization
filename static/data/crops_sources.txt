@@ -1,0 +1,8 @@
+SMART FARM – CROP DATA SOURCES
+
+Selling prices are cross-checked against Government of India DES Agri MSP Statement dated 30-09-2026. Cotton (medium staple), Groundnut (in-shell), Rice (paddy common), Maize: 2026-27 MSP. Wheat: 2027-28 MSP.
+Official MSP: https://desagri.gov.in/wp-content/uploads/2026/11/MSP-Statement_English.pdf
+
+Cultivation-cost methodology reference: https://desagri.gov.in/divisions-cell/cost-studies-cs/ . Exact project cost values are not verified from this source.
+Yield, soil type, water requirement and growing duration are project-provided reference values; original sources were not supplied and these values are not independently verified.
+MSP is a government support price, not a guarantee of the actual market selling price.
