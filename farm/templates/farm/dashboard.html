@@ -98,6 +98,84 @@
                         </aside>
 
                     </section>
+                    
+                    <!-- Saved Farm Details -->
+                    <section class="card card-pad dashboard-table-card">
+
+                        <div class="section-head">
+                            <div>
+                                <h2>My Farm Details</h2>
+                                <p>Your latest saved farm information.</p>
+                            </div>
+
+                            <a class="table-link" href="{% url 'update_farm' %}">
+                                Update Details
+                                <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                            </a>
+                        </div>
+
+                        {% if latest_farm %}
+
+                            <div class="table-wrap">
+                                <table class="data-table">
+                                    <tbody>
+                                        <tr>
+                                            <th>Location</th>
+                                            <td>{{ latest_farm.location }}</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Land Area</th>
+                                            <td>{{ latest_farm.land_area }} acres</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Season</th>
+                                            <td>{{ latest_farm.season }}</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Soil Type</th>
+                                            <td>{{ latest_farm.soil_type }}</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Soil pH</th>
+                                            <td>{{ latest_farm.soil_ph }}</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Nitrogen</th>
+                                            <td>{{ latest_farm.nitrogen }} kg/ha</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Phosphorus</th>
+                                            <td>{{ latest_farm.phosphorus }} kg/ha</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Potassium</th>
+                                            <td>{{ latest_farm.potassium }} kg/ha</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Available Budget</th>
+                                            <td>₹{{ latest_farm.available_budget }}</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Water Availability</th>
+                                            <td>{{ latest_farm.water_availability }}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                        {% else %}
+
+                            <p class="quiet mb-0">
+                                No farm details saved yet. Add your farm information to get started.
+                            </p>
+
+                            <a class="btn btn-primary mt-3" href="/farm-input/">
+                                Add Farm Details
+                            </a>
+
+                        {% endif %}
+
+                    </section>
 
                     <!-- Crop Insights -->
                     <section aria-label="Crop insights">
@@ -121,7 +199,7 @@
                                 </div>
 
                                 <span>Available Crops</span>
-                                <strong id="metric-crops">—</strong>
+                                <strong id="{{ crop_count }}">—</strong>
                                 <em>Crop records</em>
 
                             </article>
@@ -133,8 +211,8 @@
                                 </div>
 
                                 <span>Growing Seasons</span>
-                                <strong id="metric-seasons">—</strong>
-                                <em id="metric-season-names">Loading dataset</em>
+                                <strong id="{{ seasons_count }}sons">—</strong>
+                                <em id="{{ seasons_display }}">Loading dataset</em>
 
                             </article>
 
@@ -145,8 +223,8 @@
                                 </div>
 
                                 <span>Lowest Cultivation Cost</span>
-                                <strong id="metric-cost">—</strong>
-                                <em id="metric-cost-crop">Per acre</em>
+                                <strong id="Rs. {{ lowest_cost_crop.cultivation_cost_per_acre|floatformat:0 }}">—</strong>
+                                <em id="{{ lowest_cost_crop.crop_name }} / acre">Per acre</em>
 
                             </article>
 
@@ -157,8 +235,8 @@
                                 </div>
 
                                 <span>Highest Reference MSP</span>
-                                <strong id="metric-price">—</strong>
-                                <em id="metric-price-crop">Per quintal</em>
+                                <strong id="Rs. {{ highest_price_crop.expected_selling_price_per_quintal|floatformat:0 }}">—</strong>
+                                <em id="{{ highest_price_crop.crop_name }} / quintal">Per quintal</em>
 
                             </article>
 
@@ -201,7 +279,20 @@
                                         </tr>
                                     </thead>
 
-                                    <tbody id="crop-overview-body"></tbody>
+                                    <tbody>
+                                        {% for crop in crops %}
+                                            <tr>
+                                                <td>{{ crop.crop_name }}</td>
+                                                <td>{{ crop.suitable_season }}</td>
+                                                <td>Rs. {{ crop.cultivation_cost_per_acre|floatformat:0 }}</td>
+                                                <td>{{ crop.expected_yield_per_acre }} qtl</td>
+                                            </tr>
+                                        {% empty %}
+                                            <tr>
+                                                <td colspan="4">No crops found in database.</td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
 
                                 </table>
 
@@ -301,8 +392,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="{% static 'js/layout.js' %}"></script>
-    <script src="{% static 'js/dataset.js' %}"></script>
-    <script src="{% static 'js/dashboard.js' %}"></script>
 
 </body>
 </html>

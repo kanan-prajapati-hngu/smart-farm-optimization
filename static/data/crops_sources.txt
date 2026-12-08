@@ -6,3 +6,5 @@ Official MSP: https://desagri.gov.in/wp-content/uploads/2026/11/MSP-Statement_En
 Cultivation-cost methodology reference: https://desagri.gov.in/divisions-cell/cost-studies-cs/ . Exact project cost values are not verified from this source.
 Yield, soil type, water requirement and growing duration are project-provided reference values; original sources were not supplied and these values are not independently verified.
 MSP is a government support price, not a guarantee of the actual market selling price.
+
+Soil pH suitability thresholds are not currently included because verified crop-specific threshold sources have not yet been added. The pH fields in the crop dataset are therefore marked unavailable. The system must treat these cases as Unknown, not Unsuitable.

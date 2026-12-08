@@ -1,4 +1,4 @@
-﻿
+
 (function () {
     const state = {
         crops: [],
@@ -104,6 +104,11 @@
 
             const rows = [
                 ["Soil type", crop.soil_type],
+                ["pH suitability", crop.ph_status === "verified"
+                    ? crop.ph_min + "–" + crop.ph_max + " (verified)"
+                    : crop.ph_status === "provisional"
+                        ? "Provisional — not used for filtering"
+                        : "Unknown — verified range unavailable"],
                 ["Cultivation cost", data.inr(crop.cultivation_cost_per_acre) + " / acre"],
                 ["Expected yield", data.yieldText(crop.expected_yield_per_acre)],
                 ["Water requirement", crop.water_requirement],

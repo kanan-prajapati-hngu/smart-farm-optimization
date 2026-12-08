@@ -124,12 +124,29 @@
                             </p>
                         </div>
 
-                        <p id="crop-count" aria-live="polite">Loading...</p>
-                    </div>
+                        <p id="crop-count" aria-live="polite">{{ crops|length }} crops available</p>
 
-                    <!-- Cards are generated using JavaScript -->
-                    <div id="crop-results" aria-live="polite"></div>
-
+                        <div id="crop-results" aria-live="polite" class="row g-3">
+                            {% for crop in crops %}
+                                <div class="col-md-6 crop-card"
+                                    data-name="{{ crop.crop_name|lower }}"
+                                    data-soil="{{ crop.soil_type|lower }}"
+                                    data-water="{{ crop.water_requirement|lower }}"
+                                    data-season="{{ crop.suitable_season }}">
+                                    <article class="card card-pad h-100">
+                                        <h3>{{ crop.crop_name }}</h3>
+                                        <p class="quiet mb-2">Season: {{ crop.suitable_season }} | Soil: {{ crop.soil_type }}</p>
+                                        <p class="mb-1"><strong>Growing Duration:</strong> {{ crop.growing_duration }} days</p>
+                                        <p class="mb-1"><strong>Water Requirement:</strong> {{ crop.water_requirement }}</p>
+                                        <p class="mb-1"><strong>Cultivation Cost:</strong> Rs. {{ crop.cultivation_cost_per_acre|floatformat:0 }} / acre</p>
+                                        <p class="mb-1"><strong>Expected Yield:</strong> {{ crop.expected_yield_per_acre }} quintals / acre</p>
+                                        <p class="mb-0"><strong>Reference Price:</strong> Rs. {{ crop.expected_selling_price_per_quintal|floatformat:0 }} / quintal</p>
+                                    </article>
+                                </div>
+                            {% empty %}
+                                <p class="empty-note">No crops available in database.</p>
+                            {% endfor %}
+                        </div>
                 </section>
 
             </main>
@@ -139,9 +156,47 @@
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="{% static 'js/layout.js' %}"></script>
-    <script src="{% static 'js/dataset.js' %}"></script>
-    <script src="{% static 'js/crops.js' %}"></script>
+    
+    <script>
+    (function () {
+        const searchInput = document.getElementById("crop-search");
+        const buttons = document.querySelectorAll("#season-filter button");
+        const cards = Array.from(document.querySelectorAll(".crop-card"));
+        const countEl = document.getElementById("crop-count");
+        let activeSeason = "All";
 
+        function applyFilter() {
+            const q = (searchInput ? searchInput.value : "").trim().toLowerCase();
+            let visible = 0;
+
+            cards.forEach((card) => {
+                const season = card.dataset.season || "";
+                const haystack = `${card.dataset.name} ${card.dataset.soil} ${card.dataset.water}`;
+                const matchesSeason = activeSeason === "All" || season.toLowerCase() === activeSeason.toLowerCase();
+                const matchesQuery = !q || haystack.includes(q);
+                const show = matchesSeason && matchesQuery;
+                card.style.display = show ? "" : "none";
+                if (show) visible += 1;
+            });
+
+            if (countEl) {
+                countEl.textContent = `${visible} crop${visible === 1 ? "" : "s"} shown`;
+            }
+        }
+
+        buttons.forEach((btn) => {
+            btn.addEventListener("click", () => {
+                activeSeason = btn.dataset.season || "All";
+                buttons.forEach((b) => b.setAttribute("aria-pressed", b === btn ? "true" : "false"));
+                applyFilter();
+            });
+        });
+
+        if (searchInput) {
+            searchInput.addEventListener("input", applyFilter);
+        }
+    })();
+    </script>
 </body>
 </html>
 

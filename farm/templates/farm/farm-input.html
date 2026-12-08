@@ -58,7 +58,8 @@
             </div>
 
             <!-- Farm form -->
-            <form id="farm-form" class="card form-card" novalidate>
+            <form id="farm-form" class="card form-card" method="POST" novalidate>
+                {% csrf_token %}
 
                 <!-- Save confirmation -->
                 <div id="save-banner" class="banner" role="status">

@@ -1,6 +1,6 @@
-﻿crop_name,suitable_season,soil_type,cultivation_cost_per_acre,expected_yield_per_acre,water_requirement,growing_duration,expected_selling_price_per_quintal
-Cotton,Kharif,Medium black,41663,7.56,700-900 mm,170,8267
-Groundnut,Kharif,Sandy loam to medium black,61385,12.25,500-700 mm,110,7517
-Wheat,Rabi,Loam to clay loam,15433,12.21,450-650 mm,120,2610
-Rice,Kharif,Clay loam to clay,24942,15.33,1200-1500 mm,135,2441
-Maize,Kharif,Well-drained loam,12630,8.18,500-800 mm,100,2410
+﻿crop_name,suitable_season,soil_type,cultivation_cost_per_acre,expected_yield_per_acre,water_requirement,growing_duration,expected_selling_price_per_quintal,ph_min,ph_max,ph_status,ph_source
+Cotton,Kharif,Medium black,41663,7.56,700-900 mm,170,8267,,,unavailable,
+Groundnut,Kharif,Sandy loam to medium black,61385,12.25,500-700 mm,110,7517,,,unavailable,
+Wheat,Rabi,Loam to clay loam,15433,12.21,450-650 mm,120,2610,,,unavailable,
+Rice,Kharif,Clay loam to clay,24942,15.33,1200-1500 mm,135,2441,,,unavailable,
+Maize,Kharif,Well-drained loam,12630,8.18,500-800 mm,100,2410,,,unavailable,

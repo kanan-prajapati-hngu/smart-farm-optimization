@@ -50,12 +50,12 @@
                         <h1>Crop Recommendation</h1>
 
                         <p class="lede">
-                            Explore the sample crop recommendation,
-                            estimated financial results and your farm profile.
+                            View suitable crops, estimated financial results
+                            and analysis based on your saved farm profile.
                         </p>
                     </div>
 
-                    <span class="sample-pill">Demo Data</span>
+                    <span class="sample-pill">Database Analysis</span>
 
                 </header>
 
@@ -68,13 +68,12 @@
 
                         <div>
 
-                            <strong>Sample Recommendation</strong>
-
+                            <strong>Analysis Information</strong>
                             <p>
-                                This is an illustrative result based on the
-                                reference crop dataset. Actual crop recommendations
-                                and financial estimates depend on farm conditions
-                                and decision analysis.
+                                Crop suitability is determined using your saved farm's
+                                season and soil type. Financial results are calculated
+                                using the crop data stored in the database. All values
+                                are estimates, not guaranteed outcomes.
                             </p>
 
                         </div>
@@ -85,202 +84,137 @@
                     <div class="result-layout">
 
                         <!-- Recommended Crop -->
+                        
                         <article class="card result-hero">
 
                             <div class="result-kicker">
-
-                                <span class="sample-pill">Sample</span>
-
-                                <span class="quiet">Recommended crop</span>
-
+                                <span class="sample-pill">Database Result</span>
+                                <span class="quiet">Suitable crops</span>
                             </div>
 
-                            <h2>Cotton</h2>
+                            <h2>Crop Recommendation</h2>
 
-                            <p class="lede">
-                                Cotton is displayed as an example crop
-                                from the reference dataset.
-                            </p>
+                            {% if calculated_crops %}
 
-                            <!-- Financial Metrics -->
-                            <div class="result-grid">
+                                <p class="lede">
+                                    Financial analysis for each suitable crop, based on your farm area.
+                                </p>
 
-                                <div class="result-stat">
+                                <div class="stack">
+                                    {% for item in calculated_crops %}
+                                        <div class="result-stat">
+                                            <h3>{{ item.crop.crop_name }}</h3>
 
-                                    <span>Predicted yield</span>
+                                            <p>
+                                                Season: {{ item.crop.suitable_season }} |
+                                                Soil: {{ item.crop.soil_type }}
+                                            </p>
 
-                                    <strong>7.56</strong>
+                                            <p>
+                                                <strong>Total cultivation cost:</strong>
+                                                ₹{{ item.total_cost|floatformat:0 }}
+                                            </p>
 
-                                    <em class="quiet">
-                                        quintals / acre · sample
-                                    </em>
+                                            <p>
+                                                <strong>Expected total yield:</strong>
+                                                {{ item.total_yield_display }} quintals
+                                            </p>
 
+                                            <p>
+                                                <strong>Expected revenue:</strong>
+                                                ₹{{ item.expected_revenue_display }}
+                                            </p>
+
+                                            <p class="profit-value">
+                                                <strong>Expected profit:</strong>
+                                                <span>₹{{ item.expected_profit_display }}</span>
+                                            </p>
+                                        </div>
+                                    {% endfor %}
                                 </div>
 
-                                <div class="result-stat">
+                            {% else %}
+                                <p class="empty-note">
+                                    No suitable crops found for your selected season and soil type.
+                                </p>
+                            {% endif %}
 
-                                    <span>Cultivation cost</span>
-
-                                    <strong>₹41,663</strong>
-
-                                    <em class="quiet">
-                                        per acre · sample
-                                    </em>
-
-                                </div>
-
-                                <div class="result-stat">
-
-                                    <span>Expected revenue</span>
-
-                                    <strong>₹62,499</strong>
-
-                                    <em class="quiet">
-                                        per acre · sample
-                                    </em>
-
-                                </div>
-
-                                <div class="result-stat">
-
-                                    <span>Expected profit</span>
-
-                                    <strong>₹20,836</strong>
-
-                                    <em class="quiet">
-                                        per acre · sample
-                                    </em>
-
-                                </div>
-
-                            </div>
 
                         </article>
 
                         <!-- Farm Profile -->
-                        <article class="card card-pad" id="saved-profile">
+                        
+                        <section class="card card-pad">
 
-                            <h2>Farm Profile</h2>
+                            <div class="section-head">
+                                <div>
+                                    <h2>Suitable Crops</h2>
+                                    <p class="quiet mb-0">
+                                        Crops matching your farm conditions
+                                    </p>
+                                </div>
+                            </div>
 
-                            <p class="empty-note">
-                                Loading the saved farm input.
-                            </p>
+                            {% if suitable_crops %}
+                                <p>
+                                    The following crops match your farm's season and soil conditions:
+                                </p>
 
-                        </article>
+                                <ul class="reason-list">
+                                    {% for crop in suitable_crops %}
+                                        <li>{{ crop.crop_name }} — {{ crop.suitable_season }}, {{ crop.soil_type }} soil</li>
+                                    {% endfor %}
+                                </ul>
+                            {% else %}
+                                <p class="empty-note">
+                                    No crop combination can be suggested because no suitable crops were found.
+                                </p>
+                            {% endif %}
+
+                        </section>
+
 
                     </div>
 
-                    <!-- Crop Combination -->
+                    <!-- Recommendation Explanation -->                    
                     <section class="card card-pad">
 
                         <div class="section-head">
-
                             <div>
-
-                                <h2>Crop Combination</h2>
-
+                                <h2>Why these crops?</h2>
                                 <p class="quiet mb-0">
-                                    Example of a possible crop combination
+                                    Factors considered in crop suitability and financial analysis
                                 </p>
-
                             </div>
-
-                            <span class="sample-pill">Sample</span>
-
-                        </div>
-
-                        <p>
-                            Groundnut is shown as an example of a possible
-                            crop combination. Actual crop selection and
-                            land allocation depend on farm resources
-                            and suitability.
-                        </p>
-
-                    </section>
-
-                    <!-- Recommendation Explanation -->
-                    <section class="card card-pad">
-
-                        <div class="section-head">
-
-                            <div>
-
-                                <h2>Why this recommendation?</h2>
-
-                                <p class="quiet mb-0">
-                                    Factors considered in crop selection
-                                </p>
-
-                            </div>
-
-                            <span class="sample-pill">Demo</span>
-
                         </div>
 
                         <ul class="reason-list">
-
                             <li>
-                                Cotton is used to demonstrate how
-                                a crop recommendation is presented.
+                                Crops are selected based on the farm's season and soil type.
                             </li>
-
                             <li>
-                                Yield, cultivation cost, revenue and
-                                profit are illustrative sample values.
+                                Cultivation cost and expected yield are calculated using stored crop data.
                             </li>
-
                             <li>
-                                Farm inputs such as soil nutrients,
-                                water availability and budget are
-                                important factors in crop selection.
+                                Expected revenue is calculated from total yield and expected selling price.
                             </li>
-
                             <li>
-                                The displayed values are sample estimates
-                                and may vary with actual farming conditions.
+                                Expected profit is calculated by subtracting cultivation cost from expected revenue.
                             </li>
-
+                            <li>
+                                All financial results are estimates and may vary with actual farming conditions.
+                            </li>
                         </ul>
-
                     </section>
-
-                    <!-- Dataset Reference -->
-                    <section class="card card-pad">
-
-                        <div class="section-head">
-
-                            <div>
-
-                                <h2>Dataset Reference</h2>
-
-                                <p class="quiet mb-0">
-                                    Crop details from the reference dataset
-                                </p>
-
-                            </div>
-
-                        </div>
-
-                        <dl class="spec-list" id="dataset-reference"></dl>
-
-                    </section>
-
                 </div>
-
             </main>
-
-        </div>
-
+        </div>  
     </div>
 
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
     <script src="{% static 'js/layout.js' %}"></script>
-
-    <script src="{% static 'js/dataset.js' %}"></script>
-
-    <script src="{% static 'js/recommendation.js' %}"></script>
 
 </body>
 </html>

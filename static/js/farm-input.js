@@ -131,42 +131,31 @@
         URL.revokeObjectURL(url);
     }
 
+    
     document.addEventListener("DOMContentLoaded", function () {
         const form = document.getElementById("farm-form");
-        const banner = document.getElementById("save-banner");
-        const download = document.getElementById("download-record");
-        let latest = null;
 
         form.addEventListener("submit", function (event) {
-            event.preventDefault();
             const record = validate(form);
-            banner.classList.remove("show");
+
             if (!record) {
-                const firstInvalid = form.querySelector(".is-invalid input, .is-invalid select");
+                event.preventDefault();
+
+                const firstInvalid = form.querySelector(
+                    ".is-invalid input, .is-invalid select"
+                );
+
                 if (firstInvalid) {
                     firstInvalid.focus();
                 }
-                return;
             }
-            latest = record;
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(record));
-            banner.classList.add("show");
-            banner.scrollIntoView({ block: "nearest" });
         });
 
         form.addEventListener("reset", function () {
             window.setTimeout(function () {
                 clearErrors(form);
-                banner.classList.remove("show");
-                latest = null;
             }, 0);
         });
-
-        download.addEventListener("click", function () {
-            const stored = latest || JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-            if (stored) {
-                downloadRecord(stored);
-            }
-        });
     });
+
 })();
