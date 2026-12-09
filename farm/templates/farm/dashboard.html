@@ -1,4 +1,3 @@
-
 {% load static %}
 
 <!DOCTYPE html>
@@ -199,7 +198,7 @@
                                 </div>
 
                                 <span>Available Crops</span>
-                                <strong id="{{ crop_count }}">—</strong>
+                                <strong>{{ crop_count }}</strong>
                                 <em>Crop records</em>
 
                             </article>
@@ -211,8 +210,8 @@
                                 </div>
 
                                 <span>Growing Seasons</span>
-                                <strong id="{{ seasons_count }}sons">—</strong>
-                                <em id="{{ seasons_display }}">Loading dataset</em>
+                                <strong>{{ seasons_count }}</strong>
+                                <em>{{ seasons_display }}</em>
 
                             </article>
 
@@ -223,8 +222,8 @@
                                 </div>
 
                                 <span>Lowest Cultivation Cost</span>
-                                <strong id="Rs. {{ lowest_cost_crop.cultivation_cost_per_acre|floatformat:0 }}">—</strong>
-                                <em id="{{ lowest_cost_crop.crop_name }} / acre">Per acre</em>
+                                <strong>{% if lowest_cost_crop %}Rs. {{ lowest_cost_crop.cultivation_cost_per_acre|floatformat:0 }}{% else %}—{% endif %}</strong>
+                                <em>{% if lowest_cost_crop %}{{ lowest_cost_crop.crop_name }} / acre{% else %}Per acre{% endif %}</em>
 
                             </article>
 
@@ -235,8 +234,8 @@
                                 </div>
 
                                 <span>Highest Reference MSP</span>
-                                <strong id="Rs. {{ highest_price_crop.expected_selling_price_per_quintal|floatformat:0 }}">—</strong>
-                                <em id="{{ highest_price_crop.crop_name }} / quintal">Per quintal</em>
+                                <strong>{% if highest_price_crop %}Rs. {{ highest_price_crop.expected_selling_price_per_quintal|floatformat:0 }}{% else %}—{% endif %}</strong>
+                                <em>{% if highest_price_crop %}{{ highest_price_crop.crop_name }} / quintal{% else %}Per quintal{% endif %}</em>
 
                             </article>
 

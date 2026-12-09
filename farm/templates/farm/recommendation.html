@@ -61,19 +61,20 @@
 
                 <div class="stack">
 
-                    <!-- Demo Information -->
-                    <section class="notice" aria-label="Sample information">
+                    <!-- Analysis Information -->
+                    <section class="notice" aria-label="Analysis information">
 
                         <i class="bi bi-info-circle" aria-hidden="true"></i>
 
                         <div>
 
                             <strong>Analysis Information</strong>
-                            <p>
-                                Crop suitability is determined using your saved farm's
-                                season and soil type. Financial results are calculated
-                                using the crop data stored in the database. All values
-                                are estimates, not guaranteed outcomes.
+                            <p class="mb-0">
+                                Crop suitability is evaluated from your saved farm profile
+                                {% if latest_farm %}
+                                    ({{ latest_farm.location }}, {{ latest_farm.land_area }} acres, {{ latest_farm.season }}, {{ latest_farm.soil_type }})
+                                {% endif %}.
+                                Financial figures are indicative estimates based on stored crop data, not guaranteed outcomes.
                             </p>
 
                         </div>
@@ -83,36 +84,48 @@
                     <!-- Recommendation and Farm Profile -->
                     <div class="result-layout">
 
-                        <!-- Recommended Crop -->
-                        
+                        <!-- Crop Evaluations & Financials -->
                         <article class="card result-hero">
 
                             <div class="result-kicker">
                                 <span class="sample-pill">Database Result</span>
-                                <span class="quiet">Suitable crops</span>
+                                <span class="quiet">Ranked by suitability &amp; profit</span>
                             </div>
 
-                            <h2>Crop Recommendation</h2>
+                            <h2>Crop Financial &amp; Suitability Analysis</h2>
 
                             {% if calculated_crops %}
 
                                 <p class="lede">
-                                    Financial analysis for each suitable crop, based on your farm area.
+                                    Estimated cost, yield, revenue, and profit for your {{ latest_farm.land_area }}-acre farm.
                                 </p>
 
                                 <div class="stack">
                                     {% for item in calculated_crops %}
                                         <div class="result-stat">
-                                            <h3>{{ item.crop.crop_name }}</h3>
+                                            <h3>{{ item.crop.crop_name }} — <span class="quiet">{{ item.status }}</span></h3>
 
                                             <p>
                                                 Season: {{ item.crop.suitable_season }} |
-                                                Soil: {{ item.crop.soil_type }}
+                                                Soil: {{ item.crop.soil_type }} |
+                                                Duration: {{ item.crop.growing_duration }} days
                                             </p>
+
+                                            {% if item.reasons %}
+                                                <p class="mb-1">
+                                                    <strong>Why it fits:</strong> {{ item.reasons|join:", " }}
+                                                </p>
+                                            {% endif %}
+
+                                            {% if item.warnings %}
+                                                <p class="mb-2 quiet">
+                                                    <strong>Notes / Warnings:</strong> {{ item.warnings|join:"; " }}
+                                                </p>
+                                            {% endif %}
 
                                             <p>
                                                 <strong>Total cultivation cost:</strong>
-                                                ₹{{ item.total_cost|floatformat:0 }}
+                                                ₹{{ item.total_cost_display }}
                                             </p>
 
                                             <p>
@@ -128,6 +141,7 @@
                                             <p class="profit-value">
                                                 <strong>Expected profit:</strong>
                                                 <span>₹{{ item.expected_profit_display }}</span>
+                                                <small class="quiet">(₹{{ item.profit_per_acre_display }} / acre)</small>
                                             </p>
                                         </div>
                                     {% endfor %}
@@ -135,29 +149,28 @@
 
                             {% else %}
                                 <p class="empty-note">
-                                    No suitable crops found for your selected season and soil type.
+                                    No farm profile found yet. Add farm details first to generate recommendations.
                                 </p>
+                                <a class="btn btn-primary mt-2" href="{% url 'farm_input' %}">Add Farm Details</a>
                             {% endif %}
-
 
                         </article>
 
-                        <!-- Farm Profile -->
-                        
+                        <!-- Suitable Crops Summary -->
                         <section class="card card-pad">
 
                             <div class="section-head">
                                 <div>
-                                    <h2>Suitable Crops</h2>
+                                    <h2>Fully Suitable Crops</h2>
                                     <p class="quiet mb-0">
-                                        Crops matching your farm conditions
+                                        Matching both season and soil type
                                     </p>
                                 </div>
                             </div>
 
                             {% if suitable_crops %}
                                 <p>
-                                    The following crops match your farm's season and soil conditions:
+                                    Crops matching your saved season and soil type:
                                 </p>
 
                                 <ul class="reason-list">
@@ -167,48 +180,44 @@
                                 </ul>
                             {% else %}
                                 <p class="empty-note">
-                                    No crop combination can be suggested because no suitable crops were found.
+                                    No crop matches both season and soil simultaneously—check partially suitable options on the left.
                                 </p>
                             {% endif %}
 
                         </section>
 
-
                     </div>
 
-                    <!-- Recommendation Explanation -->                    
+                    <!-- Recommendation Explanation -->
                     <section class="card card-pad">
 
                         <div class="section-head">
                             <div>
-                                <h2>Why these crops?</h2>
+                                <h2>How This Is Calculated</h2>
                                 <p class="quiet mb-0">
-                                    Factors considered in crop suitability and financial analysis
+                                    Suitability rules and financial formulas used
                                 </p>
                             </div>
                         </div>
 
                         <ul class="reason-list">
                             <li>
-                                Crops are selected based on the farm's season and soil type.
+                                Suitability ranks crops by matching season and soil type against your saved farm profile.
                             </li>
                             <li>
-                                Cultivation cost and expected yield are calculated using stored crop data.
+                                Soil pH is marked unknown when dataset pH values are unavailable.
                             </li>
                             <li>
-                                Expected revenue is calculated from total yield and expected selling price.
+                                Total cost = Cultivation cost per acre × Land area; Expected revenue = Total yield × Reference price per quintal.
                             </li>
                             <li>
-                                Expected profit is calculated by subtracting cultivation cost from expected revenue.
-                            </li>
-                            <li>
-                                All financial results are estimates and may vary with actual farming conditions.
+                                Expected profit = Expected revenue − Total cost (all figures are indicative estimates).
                             </li>
                         </ul>
                     </section>
                 </div>
             </main>
-        </div>  
+        </div>
     </div>
 
     <!-- Scripts -->

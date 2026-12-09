@@ -92,6 +92,35 @@ def save_farm_details(request, farm=None):
     return farm
 
 
+def _farm_form_context(request, is_update=False, farm=None, saved=False, error=None):
+    post = request.POST if request.method == "POST" and error else None
+
+    def pick(post_key, farm_attr):
+        if post is not None:
+            return post.get(post_key, "")
+        if farm is not None:
+            val = getattr(farm, farm_attr, "")
+            return "" if val is None else str(val)
+        return ""
+
+    return {
+        "is_update": is_update,
+        "farm": farm,
+        "saved": saved,
+        "error": error,
+        "val_location": pick("location", "location"),
+        "val_farm_area": pick("farm_area", "land_area"),
+        "val_season": pick("season", "season"),
+        "val_water": pick("water_availability", "water_availability"),
+        "val_budget": pick("budget", "available_budget"),
+        "val_soil_type": pick("soil_type", "soil_type"),
+        "val_soil_ph": pick("soil_ph", "soil_ph"),
+        "val_nitrogen": pick("nitrogen", "nitrogen"),
+        "val_phosphorus": pick("phosphorus", "phosphorus"),
+        "val_potassium": pick("potassium", "potassium"),
+    }
+
+
 def build_crop_evaluations(farm):
     crops = Crop.objects.all()
     area = farm.land_area
@@ -192,6 +221,7 @@ def dashboard(request):
         },
     )
 
+
 def login(request):
     return render(request, "farm/login.html")
 
@@ -207,20 +237,20 @@ def farm_input(request):
             return render(
                 request,
                 "farm/farm-input.html",
-                {"saved": True, "is_update": False},
+                _farm_form_context(request, is_update=False, farm=None, saved=True),
             )
         except ValueError as exc:
             return render(
                 request,
                 "farm/farm-input.html",
-                {
-                    "error": str(exc),
-                    "form_data": request.POST,
-                    "is_update": False,
-                },
+                _farm_form_context(request, is_update=False, farm=None, error=str(exc)),
             )
 
-    return render(request, "farm/farm-input.html", {"is_update": False})
+    return render(
+        request,
+        "farm/farm-input.html",
+        _farm_form_context(request, is_update=False, farm=None),
+    )
 
 
 def update_farm(request):
@@ -234,25 +264,20 @@ def update_farm(request):
             return render(
                 request,
                 "farm/farm-input.html",
-                {
-                    "saved": True,
-                    "is_update": True,
-                    "farm": farm,
-                },
+                _farm_form_context(request, is_update=True, farm=farm, saved=True),
             )
         except ValueError as exc:
             return render(
                 request,
                 "farm/farm-input.html",
-                {
-                    "error": str(exc),
-                    "form_data": request.POST,
-                    "is_update": True,
-                    "farm": farm,
-                },
+                _farm_form_context(request, is_update=True, farm=farm, error=str(exc)),
             )
 
-    return render(request, "farm/farm-input.html", {"farm": farm, "is_update": True})
+    return render(
+        request,
+        "farm/farm-input.html",
+        _farm_form_context(request, is_update=True, farm=farm),
+    )
 
 
 def crop_list(request):

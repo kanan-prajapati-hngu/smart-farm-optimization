@@ -1,4 +1,3 @@
-
 {% load static %}
 
 <!DOCTYPE html>
@@ -6,7 +5,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Farm Input · Smart Farm</title>
+    <title>{% if is_update %}Update Farm Details{% else %}Farm Input{% endif %} · Smart Farm</title>
 
     <link rel="icon" href="{% static 'images/mark.svg' %}" type="image/svg+xml">
 
@@ -37,52 +36,61 @@
             <header class="page-header">
                 <div>
                     <p class="eyebrow">FARM MANAGEMENT</p>
-                    <h1>Farm Input</h1>
+                    <h1>{% if is_update %}Update Farm Details{% else %}Farm Input{% endif %}</h1>
                     <p class="lede">
-                        Enter your farm, soil and resource details
-                        to create a farm profile.
+                        {% if is_update %}
+                            Update your saved farm, soil and resource details.
+                        {% else %}
+                            Enter your farm, soil and resource details to create a farm profile.
+                        {% endif %}
                     </p>
                 </div>
             </header>
 
             <!-- Form information -->
-            <div class="notice mb-3">
+            <section class="notice mb-3" aria-label="Before you begin">
                 <i class="bi bi-info-circle" aria-hidden="true"></i>
                 <div>
                     <strong>Before you begin</strong>
-                    <p>
-                        Complete all 10 fields to create your farm profile.
-                        Your entries are saved in this browser.
+                    <p class="mb-0">
+                        {% if is_update %}
+                            Update your saved farm profile details below. Changes are saved to the database.
+                        {% else %}
+                            Complete all 10 fields to create your farm profile. Your farm details are saved in the database.
+                        {% endif %}
                     </p>
                 </div>
-            </div>
+            </section>
 
             <!-- Farm form -->
             <form id="farm-form" class="card form-card" method="POST" novalidate>
                 {% csrf_token %}
 
-                <!-- Save confirmation -->
-                <div id="save-banner" class="banner" role="status">
-                    <div>
-                        <strong>Farm input saved successfully.</strong>
-                        <p>
-                            Your record is stored in this browser.
-                            Download the JSON file to import it into SQLite.
-                        </p>
-                    </div>
+                {% if error %}
+                    <div class="alert alert-danger" role="alert">{{ error }}</div>
+                {% endif %}
 
-                    <div class="banner-actions">
-                        <button id="download-record" class="btn btn-secondary" type="button">
-                            <i class="bi bi-download"></i>
-                            Download JSON
-                        </button>
+                {% if saved %}
+                    <div id="save-banner" class="banner" role="status">
+                        <div>
+                            <strong>{% if is_update %}Farm details updated successfully.{% else %}Farm input saved successfully.{% endif %}</strong>
+                            <p class="mb-0">
+                                Your farm profile is saved in the database.
+                            </p>
+                        </div>
 
-                        <a class="btn btn-primary" href="/recommendation/">
-                            View Sample Results
-                            <i class="bi bi-arrow-right"></i>
-                        </a>
+                        <div class="banner-actions">
+                            <a class="btn btn-secondary" href="{% url 'dashboard' %}">
+                                Back to Dashboard
+                            </a>
+
+                            <a class="btn btn-primary" href="{% url 'recommendation' %}">
+                                View Recommendation
+                                <i class="bi bi-arrow-right"></i>
+                            </a>
+                        </div>
                     </div>
-                </div>
+                {% endif %}
 
                 <!-- Section 1: Farm details -->
                 <section class="form-section">
@@ -113,6 +121,7 @@
                                     maxlength="80"
                                     placeholder="e.g. Gondal, Rajkot"
                                     autocomplete="off"
+                                    value="{{ val_location }}"
                                     aria-describedby="location-error">
                             </div>
                             <p class="field-error" id="location-error"></p>
@@ -132,6 +141,7 @@
                                     step="0.01"
                                     required
                                     placeholder="2.50"
+                                    value="{{ val_farm_area }}"
                                     aria-describedby="farm-area-error">
                                 <span class="unit">Acres</span>
                             </div>
@@ -144,9 +154,9 @@
                                 <select id="season" name="season" required
                                     aria-describedby="season-error">
                                     <option value="">Select season</option>
-                                    <option>Kharif</option>
-                                    <option>Rabi</option>
-                                    <option>Summer</option>
+                                    <option value="Kharif" {% if val_season == "Kharif" %}selected{% endif %}>Kharif</option>
+                                    <option value="Rabi" {% if val_season == "Rabi" %}selected{% endif %}>Rabi</option>
+                                    <option value="Summer" {% if val_season == "Summer" %}selected{% endif %}>Summer</option>
                                 </select>
                             </div>
                             <p class="field-error" id="season-error"></p>
@@ -161,9 +171,9 @@
                                     required
                                     aria-describedby="water-availability-error">
                                     <option value="">Select availability</option>
-                                    <option>Rainfed</option>
-                                    <option>Limited irrigation</option>
-                                    <option>Assured irrigation</option>
+                                    <option value="Rainfed" {% if val_water == "Rainfed" %}selected{% endif %}>Rainfed</option>
+                                    <option value="Limited irrigation" {% if val_water == "Limited irrigation" %}selected{% endif %}>Limited irrigation</option>
+                                    <option value="Assured irrigation" {% if val_water == "Assured irrigation" %}selected{% endif %}>Assured irrigation</option>
                                 </select>
                             </div>
                             <p class="field-error" id="water-availability-error"></p>
@@ -183,6 +193,7 @@
                                     step="1"
                                     required
                                     placeholder="80000"
+                                    value="{{ val_budget }}"
                                     aria-describedby="budget-error">
                                 <span class="unit">INR</span>
                             </div>
@@ -216,13 +227,13 @@
                                 <select id="soil-type" name="soil_type" required
                                     aria-describedby="soil-type-error">
                                     <option value="">Select soil type</option>
-                                    <option>Sandy</option>
-                                    <option>Sandy loam</option>
-                                    <option>Loam</option>
-                                    <option>Clay loam</option>
-                                    <option>Clay</option>
-                                    <option>Medium black</option>
-                                    <option>Black</option>
+                                    <option value="Sandy" {% if val_soil_type == "Sandy" %}selected{% endif %}>Sandy</option>
+                                    <option value="Sandy loam" {% if val_soil_type == "Sandy loam" %}selected{% endif %}>Sandy loam</option>
+                                    <option value="Loam" {% if val_soil_type == "Loam" %}selected{% endif %}>Loam</option>
+                                    <option value="Clay loam" {% if val_soil_type == "Clay loam" %}selected{% endif %}>Clay loam</option>
+                                    <option value="Clay" {% if val_soil_type == "Clay" %}selected{% endif %}>Clay</option>
+                                    <option value="Medium black" {% if val_soil_type == "Medium black" %}selected{% endif %}>Medium black</option>
+                                    <option value="Black" {% if val_soil_type == "Black" %}selected{% endif %}>Black</option>
                                 </select>
                             </div>
                             <p class="field-error" id="soil-type-error"></p>
@@ -241,6 +252,7 @@
                                     step="0.1"
                                     required
                                     placeholder="7.2"
+                                    value="{{ val_soil_ph }}"
                                     aria-describedby="soil-ph-error">
                             </div>
                             <p class="field-error" id="soil-ph-error"></p>
@@ -260,6 +272,7 @@
                                     step="0.1"
                                     required
                                     placeholder="250"
+                                    value="{{ val_nitrogen }}"
                                     aria-describedby="nitrogen-error">
                                 <span class="unit">kg/ha</span>
                             </div>
@@ -280,6 +293,7 @@
                                     step="0.1"
                                     required
                                     placeholder="20"
+                                    value="{{ val_phosphorus }}"
                                     aria-describedby="phosphorus-error">
                                 <span class="unit">kg/ha</span>
                             </div>
@@ -300,6 +314,7 @@
                                     step="0.1"
                                     required
                                     placeholder="180"
+                                    value="{{ val_potassium }}"
                                     aria-describedby="potassium-error">
                                 <span class="unit">kg/ha</span>
                             </div>
@@ -319,7 +334,7 @@
 
                     <button class="btn btn-primary" type="submit">
                         <i class="bi bi-check2-circle"></i>
-                        Save Farm Details
+                        {% if is_update %}Update Farm Details{% else %}Save Farm Details{% endif %}
                     </button>
 
                 </div>
@@ -333,7 +348,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="{% static 'js/layout.js' %}"></script>
-<script src="{% static 'js/farm-input.js' %}"></script>
 
 </body>
 </html>
