@@ -1,6 +1,4 @@
 (function () {
-    const STORAGE_KEY = "smartfarm.farmerInput";
-
     const SOILS = ["Sandy", "Sandy loam", "Loam", "Clay loam", "Clay", "Medium black", "Black"];
     const SEASONS = ["Kharif", "Rabi", "Summer"];
     const WATER = ["Rainfed", "Limited irrigation", "Assured irrigation"];
@@ -119,17 +117,7 @@
         return valid ? values : null;
     }
 
-    function downloadRecord(record) {
-        const blob = new Blob([JSON.stringify(record, null, 2)], { type: "application/json" });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = "farmer-input.json";
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        URL.revokeObjectURL(url);
-    }
+
 
     
     document.addEventListener("DOMContentLoaded", function () {

@@ -1,6 +1,19 @@
-﻿crop_name,suitable_season,soil_type,cultivation_cost_per_acre,expected_yield_per_acre,water_requirement,growing_duration,expected_selling_price_per_quintal,ph_min,ph_max,ph_status,ph_source
-Cotton,Kharif,Medium black,41663,7.56,700-900 mm,170,8267,,,unavailable,
-Groundnut,Kharif,Sandy loam to medium black,61385,12.25,500-700 mm,110,7517,,,unavailable,
-Wheat,Rabi,Loam to clay loam,15433,12.21,450-650 mm,120,2610,,,unavailable,
-Rice,Kharif,Clay loam to clay,24942,15.33,1200-1500 mm,135,2441,,,unavailable,
-Maize,Kharif,Well-drained loam,12630,8.18,500-800 mm,100,2410,,,unavailable,
+crop_name,suitable_season,soil_type,cultivation_cost_per_acre,expected_yield_per_acre,water_requirement,growing_duration,expected_selling_price_per_quintal,ph_min,ph_max,ph_status,ph_source
+Cotton,Kharif,Medium black to clay loam,17025.33,7.71,700-900 mm,170,7400.00,6.01,7.95,available,Kaggle Crop Recommendation
+Groundnut,Kharif,Sandy loam to medium black,12186.90,5.44,500-700 mm,110,6500.00,6.00,7.80,available,ICAR/SDAU
+Rice,Kharif,Clay loam to clay,14474.91,18.74,1200-1500 mm,135,2300.00,5.11,7.73,available,Kaggle Crop Recommendation
+Maize,Kharif,Sandy loam to loam,9646.63,12.46,500-800 mm,100,2225.00,5.59,6.88,available,Kaggle Crop Recommendation
+Bajra,Kharif,Sandy to sandy loam,10500.00,10.50,350-500 mm,85,2625.00,6.00,8.50,available,ICAR/SDAU
+Castor,Kharif,Sandy loam to medium black,18000.00,9.50,450-650 mm,150,6200.00,6.00,8.50,available,ICAR/SDAU
+Moong,Kharif,Sandy to sandy loam,4361.06,1.70,300-450 mm,70,8682.00,6.27,7.18,available,Kaggle Crop Recommendation
+Pigeonpea (Arhar),Kharif,Sandy loam to medium black,7912.39,3.88,450-650 mm,160,7550.00,4.67,7.31,available,Kaggle Crop Recommendation
+Sesame,Kharif,Sandy to sandy loam,9000.00,3.50,350-450 mm,85,9267.00,6.00,8.00,available,ICAR/SDAU
+Wheat,Rabi,Sandy loam to clay loam,12109.46,13.72,450-650 mm,120,2425.00,6.00,8.20,available,ICAR/SDAU
+Mustard,Rabi,Sandy to sandy loam,7722.85,4.70,300-450 mm,115,5950.00,6.00,8.50,available,ICAR/SDAU
+Chickpea (Gram),Rabi,Sandy loam to medium black,7814.00,4.27,250-400 mm,110,5650.00,6.18,8.75,available,Kaggle Crop Recommendation
+Cumin,Rabi,Sandy to sandy loam,19000.00,3.80,250-350 mm,115,22000.00,6.50,8.50,available,ICAR/SDAU
+Fennel,Rabi,Sandy loam to loam,21000.00,7.50,400-550 mm,140,9500.00,6.50,8.50,available,ICAR/SDAU
+Potato,Rabi,Sandy loam to loam,45000.00,95.00,500-700 mm,100,1200.00,5.50,7.50,available,ICAR/SDAU
+Onion,Rabi,Sandy loam to clay loam,35000.00,85.00,450-650 mm,125,1600.00,6.00,7.80,available,ICAR/SDAU
+Summer Bajra,Summer,Sandy to sandy loam,11500.00,12.00,400-550 mm,85,2625.00,6.00,8.50,available,ICAR/SDAU
+Watermelon,Summer,Sandy to sandy loam,26000.00,90.00,450-600 mm,85,900.00,6.07,6.93,available,Kaggle Crop Recommendation

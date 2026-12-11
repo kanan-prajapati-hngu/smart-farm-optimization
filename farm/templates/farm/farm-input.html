@@ -22,7 +22,8 @@
 
 <a class="skip-link" href="#main">Skip to content</a>
 
-<div class="app-shell" data-page="farm-input">
+<div class="app-shell" data-page="farm-input" data-user-name="{{ request.user.get_full_name|default:request.user.username }}" data-user-email="{{ request.user.email }}">
+    <form id="logout-csrf-form" method="post" action="{% url 'logout' %}" hidden>{% csrf_token %}</form>
 
     <aside id="sidebar-root"></aside>
 
@@ -56,7 +57,7 @@
                         {% if is_update %}
                             Update your saved farm profile details below. Changes are saved to the database.
                         {% else %}
-                            Complete all 10 fields to create your farm profile. Your farm details are saved in the database.
+                            Complete all 10 fields to create your farm profile. Your farm details will be saved in the database after submission.
                         {% endif %}
                     </p>
                 </div>
@@ -69,6 +70,7 @@
                 {% if error %}
                     <div class="alert alert-danger" role="alert">{{ error }}</div>
                 {% endif %}
+                {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
 
                 {% if saved %}
                     <div id="save-banner" class="banner" role="status">
@@ -125,6 +127,7 @@
                                     aria-describedby="location-error">
                             </div>
                             <p class="field-error" id="location-error"></p>
+                            {% for error in form.location.errors %}<p class="text-danger small mb-1">{{ error }}</p>{% endfor %}
                         </div>
 
                         <div class="field">
@@ -146,6 +149,7 @@
                                 <span class="unit">Acres</span>
                             </div>
                             <p class="field-error" id="farm-area-error"></p>
+                            {% for error in form.farm_area.errors %}<p class="text-danger small mb-1">{{ error }}</p>{% endfor %}
                         </div>
 
                         <div class="field">
@@ -156,12 +160,14 @@
                                     <option value="">Select season</option>
                                     <option value="Kharif" {% if val_season == "Kharif" %}selected{% endif %}>Kharif</option>
                                     <option value="Rabi" {% if val_season == "Rabi" %}selected{% endif %}>Rabi</option>
-                                    <option value="Summer" {% if val_season == "Summer" %}selected{% endif %}>Summer</option>
+                                    <option value="Summer" {% if val_season == "Summer" %}selected{% endif %}>Zaid (Summer)</option>
                                 </select>
-                            </div>
-                            <p class="field-error" id="season-error"></p>
                         </div>
-
+                            <p class="field-error" id="season-error"></p>
+                            {% for error in form.season.errors %}
+                                <p class="text-danger small mb-1">{{ error }}</p>
+                            {% endfor %}
+                        </div>
                         <div class="field">
                             <label for="water-availability">Water Availability</label>
                             <div class="control">
@@ -177,6 +183,7 @@
                                 </select>
                             </div>
                             <p class="field-error" id="water-availability-error"></p>
+                            {% for error in form.water_availability.errors %}<p class="text-danger small mb-1">{{ error }}</p>{% endfor %}
                         </div>
 
                         <div class="field wide">
@@ -198,6 +205,7 @@
                                 <span class="unit">INR</span>
                             </div>
                             <p class="field-error" id="budget-error"></p>
+                            {% for error in form.budget.errors %}<p class="text-danger small mb-1">{{ error }}</p>{% endfor %}
                         </div>
 
                     </div>
@@ -237,6 +245,7 @@
                                 </select>
                             </div>
                             <p class="field-error" id="soil-type-error"></p>
+                            {% for error in form.soil_type.errors %}<p class="text-danger small mb-1">{{ error }}</p>{% endfor %}
                         </div>
 
                         <div class="field">
@@ -256,6 +265,7 @@
                                     aria-describedby="soil-ph-error">
                             </div>
                             <p class="field-error" id="soil-ph-error"></p>
+                            {% for error in form.soil_ph.errors %}<p class="text-danger small mb-1">{{ error }}</p>{% endfor %}
                         </div>
 
                         <div class="field">
@@ -277,6 +287,7 @@
                                 <span class="unit">kg/ha</span>
                             </div>
                             <p class="field-error" id="nitrogen-error"></p>
+                            {% for error in form.nitrogen.errors %}<p class="text-danger small mb-1">{{ error }}</p>{% endfor %}
                         </div>
 
                         <div class="field">
@@ -298,6 +309,7 @@
                                 <span class="unit">kg/ha</span>
                             </div>
                             <p class="field-error" id="phosphorus-error"></p>
+                            {% for error in form.phosphorus.errors %}<p class="text-danger small mb-1">{{ error }}</p>{% endfor %}
                         </div>
 
                         <div class="field">
@@ -319,6 +331,7 @@
                                 <span class="unit">kg/ha</span>
                             </div>
                             <p class="field-error" id="potassium-error"></p>
+                            {% for error in form.potassium.errors %}<p class="text-danger small mb-1">{{ error }}</p>{% endfor %}
                         </div>
 
                     </div>
@@ -327,10 +340,12 @@
                 <!-- Form actions -->
                 <div class="form-actions">
 
-                    <button class="btn btn-secondary" type="reset">
-                        <i class="bi bi-arrow-counterclockwise"></i>
-                        Reset
-                    </button>
+                    
+<button class="btn btn-secondary" type="button" id="reset-farm-form">
+    <i class="bi bi-arrow-counterclockwise"></i>
+    Reset
+</button>
+
 
                     <button class="btn btn-primary" type="submit">
                         <i class="bi bi-check2-circle"></i>
@@ -348,6 +363,42 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="{% static 'js/layout.js' %}"></script>
+<script src="{% static 'js/farm-input.js' %}"></script>
 
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const resetButton = document.getElementById("reset-farm-form");
+    const farmForm = document.getElementById("farm-form");
+
+    if (!resetButton || !farmForm) return;
+
+    resetButton.addEventListener("click", function () {
+
+        // Clear all visible input fields.
+        farmForm.querySelectorAll(
+            'input:not([type="hidden"]), select, textarea'
+        ).forEach(function (field) {
+
+            field.value = "";
+        });
+
+        // Clear validation messages.
+        farmForm.querySelectorAll(".field-error").forEach(function (error) {
+            error.textContent = "";
+        });
+
+        farmForm.querySelectorAll(".is-invalid, .is-valid").forEach(function (field) {
+            field.classList.remove("is-invalid", "is-valid");
+        });
+
+        farmForm.querySelectorAll("[aria-invalid]").forEach(function (field) {
+            field.removeAttribute("aria-invalid");
+        });
+
+    });
+
+});
+</script>
 </body>
 </html>

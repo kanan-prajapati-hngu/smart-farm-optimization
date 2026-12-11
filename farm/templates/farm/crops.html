@@ -1,4 +1,4 @@
-﻿{% load static %}
+{% load static %}
 
 <!DOCTYPE html>
 <html lang="en">
@@ -24,7 +24,8 @@
 
     <a class="skip-link" href="#main">Skip to content</a>
 
-    <div class="app-shell" data-page="crops">
+    <div class="app-shell" data-page="crops" data-user-name="{{ request.user.get_full_name|default:request.user.username }}" data-user-data-user-email="{{ request.user.email }}">
+        <form id="logout-csrf-form" method="post" action="{% url 'logout' %}" hidden>{% csrf_token %}</form>
 
         <!-- Sidebar -->
         <aside id="sidebar-root"></aside>
@@ -124,7 +125,8 @@
                             </p>
                         </div>
 
-                        <p id="crop-count" aria-live="polite">{{ crops|length }} crops available</p>
+                       <p id="crop-count" aria-live="polite">{{ crops|length }} crops available</p>
+                        </div>
 
                         <div id="crop-results" aria-live="polite" class="row g-3">
                             {% for crop in crops %}
@@ -133,15 +135,51 @@
                                     data-soil="{{ crop.soil_type|lower }}"
                                     data-water="{{ crop.water_requirement|lower }}"
                                     data-season="{{ crop.suitable_season }}">
-                                    <article class="card card-pad h-100">
-                                        <h3>{{ crop.crop_name }}</h3>
-                                        <p class="quiet mb-2">Season: {{ crop.suitable_season }} | Soil: {{ crop.soil_type }}</p>
-                                        <p class="mb-1"><strong>Growing Duration:</strong> {{ crop.growing_duration }} days</p>
-                                        <p class="mb-1"><strong>Water Requirement:</strong> {{ crop.water_requirement }}</p>
-                                        <p class="mb-1"><strong>Cultivation Cost:</strong> Rs. {{ crop.cultivation_cost_per_acre|floatformat:0 }} / acre</p>
-                                        <p class="mb-1"><strong>Expected Yield:</strong> {{ crop.expected_yield_per_acre }} quintals / acre</p>
-                                        <p class="mb-0"><strong>Reference Price:</strong> Rs. {{ crop.expected_selling_price_per_quintal|floatformat:0 }} / quintal</p>
-                                    </article>
+                                    <article class="card card-pad h-100 crop-detail-card">
+
+                            <div class="crop-card-header">
+                                <div>
+                                    <h3>{{ crop.crop_name }}</h3>
+                                    <p class="quiet mb-0">
+                                        {{ crop.soil_type }} soil
+                                    </p>
+                                </div>
+
+                                <span class="crop-season-badge">
+                                    {{ crop.suitable_season }}
+                                </span>
+                            </div>
+
+                            <div class="crop-detail-grid">
+
+                                <div class="crop-detail-item">
+                                    <span>Growing Duration</span>
+                                    <strong>{{ crop.growing_duration }} days</strong>
+                                </div>
+
+                                <div class="crop-detail-item">
+                                    <span>Water Requirement</span>
+                                    <strong>{{ crop.water_requirement }}</strong>
+                                </div>
+
+                                <div class="crop-detail-item">
+                                    <span>Cultivation Cost</span>
+                                    <strong>₹{{ crop.cultivation_cost_per_acre|floatformat:0 }} / acre</strong>
+                                </div>
+
+                                <div class="crop-detail-item">
+                                    <span>Expected Yield</span>
+                                    <strong>{{ crop.expected_yield_per_acre }} quintals / acre</strong>
+                                </div>
+
+                            </div>
+
+                            <div class="crop-price-row">
+                                <span>Reference Price</span>
+                                <strong>₹{{ crop.expected_selling_price_per_quintal|floatformat:0 }} / quintal</strong>
+                            </div>
+
+                        </article>
                                 </div>
                             {% empty %}
                                 <p class="empty-note">No crops available in database.</p>

@@ -1,209 +1,231 @@
-from decimal import Decimal, InvalidOperation
+
+from decimal import Decimal
+
+from django.contrib import messages
+from django.contrib.auth import authenticate
+from django.contrib.auth import login as auth_login
+from django.contrib.auth import logout as auth_logout
+from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.shortcuts import render, redirect
+from django.views.decorators.http import require_POST
+
+from .forms import RegistrationForm, LoginForm, FarmInputForm
 from .models import Crop, Farmer, FarmDetails, CropAnalysis
+from .services import calculate_and_save_recommendations
 
 
-def normalize_soil(soil):
-    soil = (soil or "").strip().lower().replace("-", " ")
-    if soil == "loamy":
-        return "loam"
-    return soil
-
-
-def parse_decimal(value, field_label, min_val=None, max_val=None, required=True):
-    raw = (value or "").strip()
-    if not raw:
-        if required:
-            raise ValueError(f"{field_label} is required.")
-        return None
-    try:
-        num = Decimal(raw)
-    except InvalidOperation:
-        raise ValueError(f"{field_label} must be a valid number.")
-    if min_val is not None and num < min_val:
-        raise ValueError(f"{field_label} must be at least {min_val}.")
-    if max_val is not None and num > max_val:
-        raise ValueError(f"{field_label} must be at most {max_val}.")
-    return num
-
-
-def indian_format(value):
-    number = str(int(round(value)))
-    if len(number) <= 3:
-        return number
-    last_three = number[-3:]
-    remaining = number[:-3]
-    groups = []
-    while remaining:
-        groups.insert(0, remaining[-2:])
-        remaining = remaining[:-2]
-    return ",".join(groups + [last_three])
-
-
-def soil_matches(farm_soil, crop_soil):
-    f = normalize_soil(farm_soil)
-    c = normalize_soil(crop_soil)
-    if not f or not c:
-        return False
-    return f == c or f in c or c in f
-
-
-def save_farm_details(request, farm=None):
-    location = request.POST.get("location", "").strip()
-    season = request.POST.get("season", "").strip()
-    soil_type = request.POST.get("soil_type", "").strip()
-    water_availability = request.POST.get("water_availability", "").strip()
-
-    if not location:
-        raise ValueError("Location is required.")
-    if not season:
-        raise ValueError("Season is required.")
-    if not soil_type:
-        raise ValueError("Soil type is required.")
-
-    land_area = parse_decimal(request.POST.get("farm_area"), "Land area", min_val=Decimal("0.01"))
-    budget = parse_decimal(request.POST.get("budget"), "Budget", min_val=Decimal("0"))
-    soil_ph = parse_decimal(
-        request.POST.get("soil_ph"), "Soil pH", min_val=Decimal("0"), max_val=Decimal("14"), required=False
+def get_farmer_profile(user):
+    farmer, created = Farmer.objects.get_or_create(
+        user=user,
+        defaults={
+            "name": user.get_full_name().strip() or user.username,
+            "email": user.email or (
+                user.username if "@" in user.username else ""
+            ),
+        },
     )
-    nitrogen = parse_decimal(request.POST.get("nitrogen"), "Nitrogen", min_val=Decimal("0"), required=False)
-    phosphorus = parse_decimal(request.POST.get("phosphorus"), "Phosphorus", min_val=Decimal("0"), required=False)
-    potassium = parse_decimal(request.POST.get("potassium"), "Potassium", min_val=Decimal("0"), required=False)
 
-    farmer, _ = Farmer.objects.get_or_create(name="Demo Farmer")
+    if not farmer.email and user.email:
+        farmer.email = user.email
+        farmer.save(update_fields=["email"])
 
-    if farm is None:
-        farm = FarmDetails(farmer=farmer)
-
-    farm.farmer = farmer
-    farm.location = location
-    farm.land_area = land_area
-    farm.season = season
-    farm.soil_type = soil_type
-    farm.soil_ph = soil_ph if soil_ph is not None else Decimal("7.00")
-    farm.nitrogen = nitrogen if nitrogen is not None else Decimal("0.00")
-    farm.phosphorus = phosphorus if phosphorus is not None else Decimal("0.00")
-    farm.potassium = potassium if potassium is not None else Decimal("0.00")
-    farm.available_budget = budget
-    farm.available_water = Decimal("0.00")
-    farm.water_availability = water_availability
-
-    farm.save()
-    return farm
+    return farmer
 
 
-def _farm_form_context(request, is_update=False, farm=None, saved=False, error=None):
-    post = request.POST if request.method == "POST" and error else None
+def login_view(request):
+    if request.user.is_authenticated:
+        return redirect("dashboard")
 
-    def pick(post_key, farm_attr):
-        if post is not None:
-            return post.get(post_key, "")
-        if farm is not None:
-            val = getattr(farm, farm_attr, "")
-            return "" if val is None else str(val)
-        return ""
+    form = LoginForm(request.POST or None)
+    error = None
+
+    if request.method == "POST" and form.is_valid():
+
+        email = form.cleaned_data["email"].strip().lower()
+        password = form.cleaned_data["password"]
+
+        user = authenticate(
+            request,
+            username=email,
+            password=password
+        )
+
+        if user is not None and user.is_active:
+            auth_login(request, user)
+            get_farmer_profile(user)
+
+            return redirect("dashboard")
+
+        error = "Invalid email address or password."
+
+    return render(
+        request,
+        "farm/login.html",
+        {
+            "form": form,
+            "error": error
+        }
+    )
+
+
+def register(request):
+    if request.user.is_authenticated:
+        return redirect("dashboard")
+
+    form = RegistrationForm(request.POST or None)
+
+    if request.method == "POST" and form.is_valid():
+
+        with transaction.atomic():
+            user = form.save()
+
+        auth_login(request, user)
+
+        messages.success(
+            request,
+            "Your account has been created successfully."
+        )
+
+        return redirect("dashboard")
+
+    return render(
+        request,
+        "farm/register.html",
+        {"form": form}
+    )
+
+
+@require_POST
+def logout_view(request):
+    auth_logout(request)
+
+    messages.info(
+        request,
+        "You have been logged out."
+    )
+
+    return redirect("login")
+
+
+def ensure_latest_analysis(farm):
+    expected = Crop.objects.count()
+    current = farm.analyses.count()
+
+    stale = farm.analyses.filter(
+        suitability_status="Not evaluated"
+    ).exists()
+
+    allocated_land = sum(
+        (a.land_allocated for a in farm.analyses.all()),
+        Decimal("0.00"),
+    )
+    allocated_cost = sum(
+        (a.total_cost for a in farm.analyses.all()),
+        Decimal("0.00"),
+    )
+    allocated_water = sum(
+        (a.water_required for a in farm.analyses.all()),
+        Decimal("0.00"),
+    )
+
+    limits_exceeded = (
+        allocated_land > farm.land_area
+        or allocated_cost > farm.available_budget
+        or allocated_water > (farm.land_area * farm.available_water)
+    )
+
+    if current != expected or stale or limits_exceeded:
+        calculate_and_save_recommendations(farm)
+
+
+def _farm_initial(farm=None):
+    if not farm:
+        return {}
 
     return {
-        "is_update": is_update,
-        "farm": farm,
-        "saved": saved,
-        "error": error,
-        "val_location": pick("location", "location"),
-        "val_farm_area": pick("farm_area", "land_area"),
-        "val_season": pick("season", "season"),
-        "val_water": pick("water_availability", "water_availability"),
-        "val_budget": pick("budget", "available_budget"),
-        "val_soil_type": pick("soil_type", "soil_type"),
-        "val_soil_ph": pick("soil_ph", "soil_ph"),
-        "val_nitrogen": pick("nitrogen", "nitrogen"),
-        "val_phosphorus": pick("phosphorus", "phosphorus"),
-        "val_potassium": pick("potassium", "potassium"),
+        "location": farm.location,
+        "farm_area": farm.land_area,
+        "season": farm.season,
+        "water_availability": farm.water_availability,
+        "budget": farm.available_budget,
+        "soil_type": farm.soil_type,
+        "soil_ph": farm.soil_ph,
+        "nitrogen": farm.nitrogen,
+        "phosphorus": farm.phosphorus,
+        "potassium": farm.potassium,
     }
 
 
-def build_crop_evaluations(farm):
-    crops = Crop.objects.all()
-    area = farm.land_area
-    farm_season = (farm.season or "").strip().lower()
-    results = []
-
-    for crop in crops:
-        season_ok = crop.suitable_season.strip().lower() == farm_season
-        soil_ok = soil_matches(farm.soil_type, crop.soil_type)
-
-        reasons = []
-        warnings = []
-
-        if season_ok:
-            reasons.append(f"Matches {crop.suitable_season} season")
-        else:
-            warnings.append(f"Best for {crop.suitable_season} (selected: {farm.season})")
-
-        if soil_ok:
-            reasons.append(f"Compatible with soil ({crop.soil_type})")
-        else:
-            warnings.append(f"Soil mismatch: requires {crop.soil_type}")
-
-        if (crop.ph_status or "").strip().lower() == "unavailable" or (
-            crop.ph_min is None and crop.ph_max is None
-        ):
-            warnings.append("Soil pH suitability: Unknown (dataset pH data unavailable)")
-
-        if season_ok and soil_ok:
-            status = "Suitable"
-            score = 100
-        elif season_ok or soil_ok:
-            status = "Partially Suitable"
-            score = 50
-        else:
-            status = "Not Suitable"
-            score = 0
-
-        total_cost = crop.cultivation_cost_per_acre * area
-        total_yield = crop.expected_yield_per_acre * area
-        expected_revenue = total_yield * crop.expected_selling_price_per_quintal
-        expected_profit = expected_revenue - total_cost
-        profit_per_acre = expected_profit / area if area > 0 else Decimal("0.00")
-
-        results.append({
-            "crop": crop,
-            "status": status,
-            "score": score,
-            "is_suitable": status == "Suitable",
-            "reasons": reasons,
-            "warnings": warnings,
-            "profit_per_acre": profit_per_acre,
-            "profit_per_acre_display": indian_format(profit_per_acre),
-            "total_cost": total_cost,
-            "total_yield": total_yield,
-            "total_yield_display": indian_format(total_yield),
-            "expected_revenue": expected_revenue,
-            "expected_profit": expected_profit,
-            "total_cost_display": indian_format(total_cost),
-            "expected_revenue_display": indian_format(expected_revenue),
-            "expected_profit_display": indian_format(expected_profit),
-        })
-
-    results.sort(key=lambda item: (item["score"], item["expected_profit"]), reverse=True)
-    return results
-
-
+@login_required
 def dashboard(request):
-    latest_farm = FarmDetails.objects.select_related("farmer").order_by("-id").first()
+
+    farmer = get_farmer_profile(request.user)
+
     crops_qs = Crop.objects.all().order_by("crop_name")
-    crop_count = crops_qs.count()
 
-    seasons = []
-    for c in crops_qs:
-        s = (c.suitable_season or "").strip()
-        if s and s not in seasons:
-            seasons.append(s)
+    latest_farm = (
+        FarmDetails.objects
+        .filter(farmer=farmer)
+        .order_by("-id")
+        .first()
+    )
 
-    lowest_cost_crop = crops_qs.order_by("cultivation_cost_per_acre").first()
-    highest_price_crop = crops_qs.order_by("-expected_selling_price_per_quintal").first()
+    analyses = CropAnalysis.objects.none()
 
-    evaluations = build_crop_evaluations(latest_farm) if latest_farm else []
-    top_crop = evaluations[0] if evaluations else None
+    if latest_farm:
+        ensure_latest_analysis(latest_farm)
+
+        analyses = (
+            latest_farm.analyses
+            .select_related("crop")
+            .order_by("-expected_profit", "crop__crop_name")
+        )
+
+    allocated = [
+        a for a in analyses
+        if a.land_allocated > 0
+    ]
+
+    total_profit = sum(
+        (a.expected_profit for a in allocated),
+        Decimal("0.00")
+    )
+
+    total_cost = sum(
+        (a.total_cost for a in allocated),
+        Decimal("0.00")
+    )
+
+    land_used = sum(
+        (a.land_allocated for a in allocated),
+        Decimal("0.00")
+    )
+
+    seasons = sorted(
+        set(c.suitable_season for c in crops_qs)
+    )
+
+    lowest_cost_crop = (
+        crops_qs
+        .order_by("cultivation_cost_per_acre")
+        .first()
+    )
+
+    highest_price_crop = (
+        crops_qs
+        .order_by("-expected_selling_price_per_quintal")
+        .first()
+    )
+
+    chart_data = [
+        {
+            "crop": a.crop.crop_name,
+            "profit": float(a.expected_profit),
+            "area": float(a.land_allocated)
+        }
+        for a in allocated
+    ]
 
     return render(
         request,
@@ -211,108 +233,249 @@ def dashboard(request):
         {
             "latest_farm": latest_farm,
             "crops": crops_qs,
-            "crop_count": crop_count,
+            "crop_count": crops_qs.count(),
             "seasons_count": len(seasons),
             "seasons_display": ", ".join(seasons) if seasons else "None",
             "lowest_cost_crop": lowest_cost_crop,
             "highest_price_crop": highest_price_crop,
-            "evaluations": evaluations,
-            "top_crop": top_crop,
-        },
+            "analyses": analyses,
+            "allocated_analyses": allocated,
+            "total_profit": total_profit,
+            "total_cost": total_cost,
+            "land_used": land_used,
+            "chart_data": chart_data,
+        }
     )
 
 
-def login(request):
-    return render(request, "farm/login.html")
 
-
-def register(request):
-    return render(request, "farm/register.html")
-
-
+@login_required
 def farm_input(request):
+
+    farmer = get_farmer_profile(request.user)
+
     if request.method == "POST":
-        try:
-            save_farm_details(request)
-            return render(
+
+        form = FarmInputForm(request.POST)
+
+        if form.is_valid():
+
+            with transaction.atomic():
+
+                farm = form.save(farmer=farmer)
+
+                calculate_and_save_recommendations(farm)
+
+            messages.success(
                 request,
-                "farm/farm-input.html",
-                _farm_form_context(request, is_update=False, farm=None, saved=True),
+                "Farm profile saved and crop analysis completed."
             )
-        except ValueError as exc:
-            return render(
-                request,
-                "farm/farm-input.html",
-                _farm_form_context(request, is_update=False, farm=None, error=str(exc)),
-            )
+
+            return redirect("recommendation")
+
+    else:
+
+        # Load the farmer's latest saved farm details.
+        latest = (
+            FarmDetails.objects
+            .filter(farmer=farmer)
+            .order_by("-id")
+            .first()
+        )
+
+        form = FarmInputForm(
+            initial=_farm_initial(latest)
+        )
 
     return render(
         request,
         "farm/farm-input.html",
-        _farm_form_context(request, is_update=False, farm=None),
+        {
+            "form": form,
+            "is_update": False,
+            "farm": None,
+            "saved": False,
+            "error": None,
+            **_farm_template_values(form),
+        }
     )
 
+def _farm_template_values(form):
 
+    values = {}
+
+    mapping = {
+        "location": "val_location",
+        "farm_area": "val_farm_area",
+        "season": "val_season",
+        "water_availability": "val_water",
+        "budget": "val_budget",
+        "soil_type": "val_soil_type",
+        "soil_ph": "val_soil_ph",
+        "nitrogen": "val_nitrogen",
+        "phosphorus": "val_phosphorus",
+        "potassium": "val_potassium",
+    }
+
+    for field, context_key in mapping.items():
+
+        if form.is_bound:
+            values[context_key] = form.data.get(field, "")
+        else:
+            values[context_key] = form.initial.get(field, "")
+
+    return values
+
+
+@login_required
 def update_farm(request):
-    farm = FarmDetails.objects.order_by("-id").first()
+
+    farmer = get_farmer_profile(request.user)
+
+    farm = (
+        FarmDetails.objects
+        .filter(farmer=farmer)
+        .order_by("-id")
+        .first()
+    )
+
     if farm is None:
         return redirect("farm_input")
 
+    error = None
+
     if request.method == "POST":
-        try:
-            save_farm_details(request, farm)
-            return render(
+
+        form = FarmInputForm(request.POST)
+
+        if form.is_valid():
+
+            with transaction.atomic():
+
+                farm = form.save(
+                    farmer=farmer,
+                    instance=farm
+                )
+
+                calculate_and_save_recommendations(farm)
+
+            messages.success(
                 request,
-                "farm/farm-input.html",
-                _farm_form_context(request, is_update=True, farm=farm, saved=True),
+                "Farm profile updated and crop analysis recalculated."
             )
-        except ValueError as exc:
-            return render(
-                request,
-                "farm/farm-input.html",
-                _farm_form_context(request, is_update=True, farm=farm, error=str(exc)),
-            )
+
+            return redirect("recommendation")
+
+        error = "Please correct the highlighted farm input fields."
+
+    else:
+
+        form = FarmInputForm(
+            initial=_farm_initial(farm)
+        )
 
     return render(
         request,
         "farm/farm-input.html",
-        _farm_form_context(request, is_update=True, farm=farm),
+        {
+            "form": form,
+            "is_update": True,
+            "farm": farm,
+            "saved": False,
+            "error": error,
+            **_farm_template_values(form),
+        }
     )
 
 
+@login_required
 def crop_list(request):
+
     crops = Crop.objects.all().order_by("crop_name")
-    return render(request, "farm/crop_list.html", {"crops": crops})
+
+    return render(
+        request,
+        "farm/crops.html",
+        {"crops": crops}
+    )
 
 
+@login_required
 def crops(request):
+
     crops_qs = Crop.objects.all().order_by("crop_name")
-    return render(request, "farm/crops.html", {"crops": crops_qs})
+
+    return render(
+        request,
+        "farm/crops.html",
+        {"crops": crops_qs}
+    )
 
 
+@login_required
 def recommendation(request):
-    latest_farm = FarmDetails.objects.order_by("-id").first()
-    evaluations = []
+
+    farmer = get_farmer_profile(request.user)
+
+    latest_farm = (
+        FarmDetails.objects
+        .filter(farmer=farmer)
+        .order_by("-id")
+        .first()
+    )
+
+    calculated_crops = []
     suitable_crops = []
+    allocated_crops = []
+
+    totals = {
+        "cost": Decimal("0"),
+        "revenue": Decimal("0"),
+        "profit": Decimal("0"),
+        "area": Decimal("0"),
+    }
 
     if latest_farm:
-        evaluations = build_crop_evaluations(latest_farm)
-        suitable_crops = [item["crop"] for item in evaluations if item["is_suitable"]]
 
-        CropAnalysis.objects.filter(farm=latest_farm).delete()
-        for item in evaluations:
-            crop = item["crop"]
-            CropAnalysis.objects.create(
-                farm=latest_farm,
-                crop=crop,
-                land_allocated=latest_farm.land_area,
-                predicted_yield=item["total_yield"],
-                estimated_market_price=crop.expected_selling_price_per_quintal,
-                total_cost=item["total_cost"],
-                expected_revenue=item["expected_revenue"],
-                expected_profit=item["expected_profit"],
-                water_required=Decimal("0.00"),
-            )
+        ensure_latest_analysis(latest_farm)
+
+        records = (
+            latest_farm.analyses
+            .select_related("crop")
+            .all()
+        )
+
+        for record in records:
+
+            item = {
+                "crop": record.crop,
+                "status": record.suitability_status,
+                "score": record.suitability_score,
+                "reasons": record.suitability_reasons,
+                "is_suitable": record.suitability_status != "Not Suitable",
+                "land_allocated": record.land_allocated,
+                "total_cost": record.total_cost,
+                "total_yield": record.predicted_yield,
+                "expected_revenue": record.expected_revenue,
+                "expected_profit": record.expected_profit,
+                "water_required": record.water_required,
+                "water_mm_per_acre": record.water_mm_per_acre,
+                "allocated": record.land_allocated > 0,
+            }
+
+            calculated_crops.append(item)
+
+            if item["is_suitable"]:
+                suitable_crops.append(record.crop)
+
+            if item["allocated"]:
+
+                allocated_crops.append(item)
+
+                totals["cost"] += record.total_cost
+                totals["revenue"] += record.expected_revenue
+                totals["profit"] += record.expected_profit
+                totals["area"] += record.land_allocated
 
     return render(
         request,
@@ -320,6 +483,8 @@ def recommendation(request):
         {
             "latest_farm": latest_farm,
             "suitable_crops": suitable_crops,
-            "calculated_crops": evaluations,
-        },
+            "calculated_crops": calculated_crops,
+            "allocated_crops": allocated_crops,
+            "totals": totals,
+        }
     )

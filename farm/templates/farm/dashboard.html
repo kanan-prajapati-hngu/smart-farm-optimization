@@ -25,7 +25,8 @@
 
     <a class="skip-link" href="#main">Skip to content</a>
 
-    <div class="app-shell" data-page="dashboard">
+   <div class="app-shell" data-page="dashboard" data-user-name="{{ request.user.get_full_name|default:request.user.username }}" data-user-email="{{ request.user.email }}">
+        <form id="logout-csrf-form" method="post" action="{% url 'logout' %}" hidden>{% csrf_token %}</form>
 
         <aside id="sidebar-root"></aside>
 
@@ -190,55 +191,22 @@
                         </div>
 
                         <div class="metric-grid">
-
                             <article class="card metric">
-
-                                <div class="metric-icon">
-                                    <i class="bi bi-flower1" aria-hidden="true"></i>
-                                </div>
-
-                                <span>Available Crops</span>
-                                <strong>{{ crop_count }}</strong>
-                                <em>Crop records</em>
-
+                                <div class="metric-icon"><i class="bi bi-flower1" aria-hidden="true"></i></div>
+                                <span>Available Crops</span><strong>{{ crop_count }}</strong><em>Crop records in database</em>
                             </article>
-
                             <article class="card metric">
-
-                                <div class="metric-icon">
-                                    <i class="bi bi-calendar3" aria-hidden="true"></i>
-                                </div>
-
-                                <span>Growing Seasons</span>
-                                <strong>{{ seasons_count }}</strong>
-                                <em>{{ seasons_display }}</em>
-
+                                <div class="metric-icon"><i class="bi bi-calendar3" aria-hidden="true"></i></div>
+                                <span>Growing Seasons</span><strong>{{ seasons_count }}</strong><em>{{ seasons_display }}</em>
                             </article>
-
                             <article class="card metric">
-
-                                <div class="metric-icon">
-                                    <i class="bi bi-cash-stack" aria-hidden="true"></i>
-                                </div>
-
-                                <span>Lowest Cultivation Cost</span>
-                                <strong>{% if lowest_cost_crop %}Rs. {{ lowest_cost_crop.cultivation_cost_per_acre|floatformat:0 }}{% else %}—{% endif %}</strong>
-                                <em>{% if lowest_cost_crop %}{{ lowest_cost_crop.crop_name }} / acre{% else %}Per acre{% endif %}</em>
-
+                                <div class="metric-icon"><i class="bi bi-cash-stack" aria-hidden="true"></i></div>
+                                <span>Latest Estimated Profit</span><strong>₹{{ total_profit|floatformat:0 }}</strong><em>From optimized allocation</em>
                             </article>
-
                             <article class="card metric">
-
-                                <div class="metric-icon">
-                                    <i class="bi bi-tag" aria-hidden="true"></i>
-                                </div>
-
-                                <span>Highest Reference MSP</span>
-                                <strong>{% if highest_price_crop %}Rs. {{ highest_price_crop.expected_selling_price_per_quintal|floatformat:0 }}{% else %}—{% endif %}</strong>
-                                <em>{% if highest_price_crop %}{{ highest_price_crop.crop_name }} / quintal{% else %}Per quintal{% endif %}</em>
-
+                                <div class="metric-icon"><i class="bi bi-bounding-box" aria-hidden="true"></i></div>
+                                <span>Allocated Land</span><strong>{{ land_used|floatformat:2 }} acres</strong><em>Latest farm analysis</em>
                             </article>
-
                         </div>
 
                     </section>
@@ -305,6 +273,29 @@
                         </section>
 
                     </div>
+
+                    <!-- Database-backed optimization results -->
+                    <section class="card card-pad mb-4">
+                        <div class="section-head">
+                            <div><h2>Latest Optimized Crop Allocation</h2><p class="quiet mb-0">Results saved for your latest farm profile.</p></div>
+                            <a class="table-link" href="{% url 'recommendation' %}">View Recommendation <i class="bi bi-arrow-right"></i></a>
+                        </div>
+                        {% if allocated_analyses %}
+                            <div class="table-wrap">
+                                <table class="data-table">
+                                    <thead><tr><th>Crop</th><th>Area</th><th>Cost</th><th>Revenue</th><th>Profit</th></tr></thead>
+                                    <tbody>{% for item in allocated_analyses %}<tr>
+                                        <td>{{ item.crop.crop_name }}</td><td>{{ item.land_allocated|floatformat:2 }} acres</td>
+                                        <td>₹{{ item.total_cost|floatformat:0 }}</td><td>₹{{ item.expected_revenue|floatformat:0 }}</td><td>₹{{ item.expected_profit|floatformat:0 }}</td>
+                                    </tr>{% endfor %}</tbody>
+                                </table>
+                            </div>
+                            <div class="mt-4"><h3 class="h6">Expected Profit by Allocated Crop</h3><div id="profit-chart" class="stack" aria-label="Profit chart"></div></div>
+                        {% else %}
+                            <p class="empty-note mb-0">No crop allocation is saved yet. Enter your farm details to generate database-backed results.</p>
+                        {% endif %}
+                    </section>
+                    {{ chart_data|json_script:"profit-chart-data" }}
 
                     <!-- Quick Access -->
                     <section class="dashboard-modules">
@@ -391,6 +382,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="{% static 'js/layout.js' %}"></script>
+    <script src="{% static 'js/dashboard.js' %}"></script>
 
 </body>
 </html>

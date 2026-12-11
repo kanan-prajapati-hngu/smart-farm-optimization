@@ -1,229 +1,146 @@
-{% load static %}
-
+﻿{% load static %}
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-
     <title>Recommendation | Smart Farm DSS</title>
-
     <link rel="icon" href="{% static 'images/mark.svg' %}" type="image/svg+xml">
-
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
-        rel="stylesheet">
-
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
-        rel="stylesheet">
-
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="{% static 'css/styles.css' %}" rel="stylesheet">
 </head>
-
 <body>
-
-    <a class="skip-link" href="#main">Skip to content</a>
-
-    <div class="app-shell" data-page="recommendation">
-
-        <!-- Sidebar -->
-        <aside id="sidebar-root"></aside>
-
-        <div class="app-main">
-
-            <!-- Top Navigation -->
-            <header id="topbar-root"></header>
-
-            <main id="main" class="page-content">
-
-                <!-- Page Heading -->
-                <header class="page-header">
-
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="app-shell" data-page="recommendation" data-user-name="{{ request.user.get_full_name|default:request.user.username }}" data-user-email="{{ request.user.email }}">
+    <form id="logout-csrf-form" method="post" action="{% url 'logout' %}" hidden>{% csrf_token %}</form>
+    <aside id="sidebar-root"></aside>
+    <div class="app-main">
+        <header id="topbar-root"></header>
+        <main id="main" class="page-content">
+            <header class="page-header">
+                <div>
+                    <p class="eyebrow">Decision Support</p>
+                    <h1>Crop Recommendation</h1>
+                    <p class="lede">Database-backed crop allocation and estimated financial results for your latest farm profile.</p>
+                </div>
+                <span class="sample-pill">Calculated Results</span>
+            </header>
+            {% if latest_farm %}
+                <section class="notice mb-3">
+                    <i class="bi bi-info-circle" aria-hidden="true"></i>
                     <div>
-                        <p class="eyebrow">Decision Support</p>
-
-                        <h1>Crop Recommendation</h1>
-
-                        <p class="lede">
-                            View suitable crops, estimated financial results
-                            and analysis based on your saved farm profile.
-                        </p>
+                        <strong>Analysis for {{ latest_farm.location }}</strong>
+                        <p class="mb-0">{{ latest_farm.land_area }} acres &middot; {{ latest_farm.season }} &middot; {{ latest_farm.soil_type }} &middot; {{ latest_farm.water_availability }}. Results are estimates based on the saved crop dataset and documented planning assumptions.</p>
                     </div>
+                </section>
+                <section class="metric-grid mb-4">
+                    <article class="card metric"><span>Allocated Land</span><strong>{{ totals.area|floatformat:2 }} acres</strong><em>Of {{ latest_farm.land_area }} acres</em></article>
+                    <article class="card metric"><span>Estimated Cost</span><strong>&#8377;{{ totals.cost|floatformat:0 }}</strong><em>Allocated crops</em></article>
+                    <article class="card metric"><span>Expected Revenue</span><strong>&#8377;{{ totals.revenue|floatformat:0 }}</strong><em>Allocated crops</em></article>
+                    <article class="card metric"><span>Expected Profit</span><strong>&#8377;{{ totals.profit|floatformat:0 }}</strong><em>Estimated total</em></article>
+                </section>
+                <section class="card card-pad mb-4">
+                    <div class="section-head"><div><h2>Optimized Crop Allocation</h2><p class="quiet mb-0">The allocation maximizes estimated profit subject to available land, budget and water.</p></div></div>
+                    {% if allocated_crops %}
+                    <div class="table-wrap"><table class="data-table">
+                        <thead><tr><th>Crop</th><th>Allocated Area</th><th>Yield</th><th>Cost</th><th>Revenue</th><th>Profit</th><th>Water Use</th></tr></thead>
+                        <tbody>{% for item in allocated_crops %}<tr>
+                            <td><strong>{{ item.crop.crop_name }}</strong></td>
+                            <td>{{ item.land_allocated|floatformat:2 }} acres</td>
+                            <td>{{ item.total_yield|floatformat:2 }} qtl</td>
+                            <td>&#8377;{{ item.total_cost|floatformat:0 }}</td>
+                            <td>&#8377;{{ item.expected_revenue|floatformat:0 }}</td>
+                            <td>&#8377;{{ item.expected_profit|floatformat:0 }}</td>
+                            <td>{{ item.water_required|floatformat:0 }} mm-acre</td>
+                        </tr>{% endfor %}</tbody>
+                    </table></div>
+                    {% else %}<p class="empty-note">No crop allocation is feasible with the current season, soil, water and budget inputs. Review the suitability results below.</p>{% endif %}
+                </section>
 
-                    <span class="sample-pill">Database Analysis</span>
-
-                </header>
-
-                <div class="stack">
-
-                    <!-- Analysis Information -->
-                    <section class="notice" aria-label="Analysis information">
-
-                        <i class="bi bi-info-circle" aria-hidden="true"></i>
-
-                        <div>
-
-                            <strong>Analysis Information</strong>
-                            <p class="mb-0">
-                                Crop suitability is evaluated from your saved farm profile
-                                {% if latest_farm %}
-                                    ({{ latest_farm.location }}, {{ latest_farm.land_area }} acres, {{ latest_farm.season }}, {{ latest_farm.soil_type }})
-                                {% endif %}.
-                                Financial figures are indicative estimates based on stored crop data, not guaranteed outcomes.
-                            </p>
-
-                        </div>
-
-                    </section>
-
-                    <!-- Recommendation and Farm Profile -->
-                    <div class="result-layout">
-
-                        <!-- Crop Evaluations & Financials -->
-                        <article class="card result-hero">
-
-                            <div class="result-kicker">
-                                <span class="sample-pill">Database Result</span>
-                                <span class="quiet">Ranked by suitability &amp; profit</span>
-                            </div>
-
-                            <h2>Crop Financial &amp; Suitability Analysis</h2>
-
-                            {% if calculated_crops %}
-
-                                <p class="lede">
-                                    Estimated cost, yield, revenue, and profit for your {{ latest_farm.land_area }}-acre farm.
-                                </p>
-
-                                <div class="stack">
-                                    {% for item in calculated_crops %}
-                                        <div class="result-stat">
-                                            <h3>{{ item.crop.crop_name }} — <span class="quiet">{{ item.status }}</span></h3>
-
-                                            <p>
-                                                Season: {{ item.crop.suitable_season }} |
-                                                Soil: {{ item.crop.soil_type }} |
-                                                Duration: {{ item.crop.growing_duration }} days
-                                            </p>
-
-                                            {% if item.reasons %}
-                                                <p class="mb-1">
-                                                    <strong>Why it fits:</strong> {{ item.reasons|join:", " }}
-                                                </p>
-                                            {% endif %}
-
-                                            {% if item.warnings %}
-                                                <p class="mb-2 quiet">
-                                                    <strong>Notes / Warnings:</strong> {{ item.warnings|join:"; " }}
-                                                </p>
-                                            {% endif %}
-
-                                            <p>
-                                                <strong>Total cultivation cost:</strong>
-                                                ₹{{ item.total_cost_display }}
-                                            </p>
-
-                                            <p>
-                                                <strong>Expected total yield:</strong>
-                                                {{ item.total_yield_display }} quintals
-                                            </p>
-
-                                            <p>
-                                                <strong>Expected revenue:</strong>
-                                                ₹{{ item.expected_revenue_display }}
-                                            </p>
-
-                                            <p class="profit-value">
-                                                <strong>Expected profit:</strong>
-                                                <span>₹{{ item.expected_profit_display }}</span>
-                                                <small class="quiet">(₹{{ item.profit_per_acre_display }} / acre)</small>
-                                            </p>
-                                        </div>
-                                    {% endfor %}
-                                </div>
-
-                            {% else %}
-                                <p class="empty-note">
-                                    No farm profile found yet. Add farm details first to generate recommendations.
-                                </p>
-                                <a class="btn btn-primary mt-2" href="{% url 'farm_input' %}">Add Farm Details</a>
-                            {% endif %}
-
-                        </article>
-
-                        <!-- Suitable Crops Summary -->
-                        <section class="card card-pad">
-
+                <div class="row g-4 mb-4 align-items-start">
+                    <div class="col-lg-8">
+                        <section class="card card-pad h-100">
                             <div class="section-head">
                                 <div>
-                                    <h2>Fully Suitable Crops</h2>
-                                    <p class="quiet mb-0">
-                                        Matching both season and soil type
-                                    </p>
+                                    <h2>Suitable &amp; Recommended Crops</h2>
+                                    <p class="quiet mb-0">Crops compatible with your season, soil type, and soil pH.</p>
                                 </div>
                             </div>
-
-                            {% if suitable_crops %}
-                                <p>
-                                    Crops matching your saved season and soil type:
-                                </p>
-
-                                <ul class="reason-list">
-                                    {% for crop in suitable_crops %}
-                                        <li>{{ crop.crop_name }} — {{ crop.suitable_season }}, {{ crop.soil_type }} soil</li>
-                                    {% endfor %}
-                                </ul>
-                            {% else %}
-                                <p class="empty-note">
-                                    No crop matches both season and soil simultaneously—check partially suitable options on the left.
-                                </p>
-                            {% endif %}
-
+                            <div class="stack">
+                                {% for item in calculated_crops %}
+                                    {% if item.is_suitable %}
+                                    <article class="result-stat">
+                                        <div class="d-flex justify-content-between flex-wrap gap-2">
+                                            <h3>{{ item.crop.crop_name }}</h3>
+                                            <span class="sample-pill">{{ item.status }} &middot; {{ item.score }}%</span>
+                                        </div>
+                                        <p class="quiet">{{ item.crop.suitable_season }} &middot; {{ item.crop.soil_type }} &middot; {{ item.crop.growing_duration }} days</p>
+                                        {% if item.allocated %}
+                                            <p><strong>Allocated:</strong> {{ item.land_allocated|floatformat:2 }} acres | <strong>Profit:</strong> &#8377;{{ item.expected_profit|floatformat:0 }}</p>
+                                        {% endif %}
+                                        <ul class="reason-list">{% for reason in item.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
+                                    </article>
+                                    {% endif %}
+                                {% empty %}
+                                    <p class="empty-note">No crop records are available. Ask the administrator to import the crop CSV.</p>
+                                {% endfor %}
+                            </div>
                         </section>
-
                     </div>
 
-                    <!-- Recommendation Explanation -->
-                    <section class="card card-pad">
-
-                        <div class="section-head">
-                            <div>
-                                <h2>How This Is Calculated</h2>
-                                <p class="quiet mb-0">
-                                    Suitability rules and financial formulas used
-                                </p>
+                    <div class="col-lg-4">
+                        <section class="card card-pad">
+                            <div class="section-head">
+                                <div>
+                                    <h2>Not Recommended</h2>
+                                    <p class="quiet mb-0">Crops incompatible with your current farm conditions.</p>
+                                </div>
                             </div>
-                        </div>
-
-                        <ul class="reason-list">
-                            <li>
-                                Suitability ranks crops by matching season and soil type against your saved farm profile.
-                            </li>
-                            <li>
-                                Soil pH is marked unknown when dataset pH values are unavailable.
-                            </li>
-                            <li>
-                                Total cost = Cultivation cost per acre × Land area; Expected revenue = Total yield × Reference price per quintal.
-                            </li>
-                            <li>
-                                Expected profit = Expected revenue − Total cost (all figures are indicative estimates).
-                            </li>
-                        </ul>
-                    </section>
+                            <div class="stack" style="max-height: 620px; overflow-y: auto; padding-right: 4px;">
+                                {% for item in calculated_crops %}
+                                    {% if not item.is_suitable %}
+                                    <article class="result-stat" style="opacity: 0.82; padding: 0.85rem; flex-shrink: 0;">
+                                        <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                                            <strong style="font-size: 0.95rem;">{{ item.crop.crop_name }}</strong>
+                                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Avoid</span>
+                                        </div>
+                                        <p class="quiet mb-1" style="font-size: 0.8rem;">{{ item.crop.suitable_season }} &middot; {{ item.crop.soil_type }}</p>
+                                        <ul class="reason-list mb-0" style="font-size: 0.8rem;">
+                                            {% for reason in item.reasons %}
+                                                {% if "mismatch" in reason|lower or "outside" in reason|lower or "exceeds" in reason|lower %}
+                                                    <li>{{ reason }}</li>
+                                                {% endif %}
+                                            {% endfor %}
+                                        </ul>
+                                    </article>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                        </section>
+                    </div>
                 </div>
-            </main>
-        </div>
+
+                <section class="notice">
+                    <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+                    <div><strong>Calculation assumptions</strong>
+                        <p class="mb-1">Crop water ranges use their upper endpoint as a conservative planning requirement. Qualitative water choices are mapped to planning allowances: Rainfed 650 mm, Limited irrigation 1000 mm, Assured irrigation 1500 mm.</p>
+                        <p class="mb-0">Suitability is evaluated against season, soil type, water allowance, and crop pH ranges from the integrated dataset. Selling prices are reference dataset prices, not live market quotes.</p>
+                    </div>
+                </section>
+            {% else %}
+                <section class="card card-pad"><h2>Farm profile required</h2><p class="quiet">Save your farm details before generating a recommendation.</p><a class="btn btn-primary" href="{% url 'farm_input' %}">Enter Farm Details</a></section>
+            {% endif %}
+        </main>
     </div>
-
-    <!-- Scripts -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-
-    <script src="{% static 'js/layout.js' %}"></script>
-
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{% static 'js/layout.js' %}"></script>
 </body>
 </html>
+
+
+
